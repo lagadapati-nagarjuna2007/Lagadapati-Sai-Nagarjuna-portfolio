@@ -1,4 +1,5 @@
 "use client";
+import { Eye, EyeOff } from "lucide-react";
 import { useEffect, useState } from "react";
 import { db, local, read, entry, Data } from "../data";
 import { Portfolio, icons } from "../portfolio";
@@ -21,105 +22,263 @@ async function upload(file: File) {
   return bucket.getPublicUrl(data.path).data.publicUrl;
 }
 const loginEmail = process.env.NEXT_PUBLIC_ADMIN_EMAIL?.trim();
+function PasswordField({ name, label }: { name: string; label: string }) {
+  const [shown, toggle] = useState(false);
+  const action = shown ? "Hide" : "Show";
+  return (
+    <div className="my-4">
+      <label htmlFor={name}>{label}</label>
+      <div className="flex items-center gap-2">
+        <input
+          className="min-w-0"
+          type={shown ? "text" : "password"}
+          name={name}
+          id={name}
+          required
+          autoComplete={
+            name === "password" ? "current-password" : "new-password"
+          }
+        />
+        <button
+          type="button"
+          className="flex items-center gap-1"
+          aria-label={action + " " + label.toLowerCase()}
+          aria-controls={name}
+          onClick={() => toggle(!shown)}
+        >
+          {shown ? (
+            <EyeOff aria-hidden size={18} />
+          ) : (
+            <Eye aria-hidden size={18} />
+          )}
+          {action}
+        </button>
+      </div>
+    </div>
+  );
+}
+function Login() {
+  const [forgot, mode] = useState(false),
+    [pending, wait] = useState(false),
+    [feedback, msg] = useState("");
+  return (
+    <form
+      onSubmit={async (e) => {
+        e.preventDefault();
+        if (!db || pending) return;
+        const values = new FormData(e.currentTarget);
+        const email = loginEmail || String(values.get("email")).trim();
+        wait(true);
+        msg("");
+        try {
+          if (forgot) {
+            const { error } = await db.auth.resetPasswordForEmail(email, {
+              redirectTo: location.origin + "/admin?reset=1",
+            });
+            if (error)
+              msg(
+                error.status === 429
+                  ? "Please wait before requesting another email."
+                  : "Could not request a reset. Please try again later.",
+              );
+            else
+              msg(
+                "If the account exists, check the inbox and spam folder for a reset link.",
+              );
+          } else {
+            const { error } = await db.auth.signInWithPassword({
+              email,
+              password: String(values.get("password")),
+            });
+            if (!error) {
+              location.replace("/admin");
+              return;
+            }
+            msg(
+              error.status === 429
+                ? "Too many attempts. Try again later."
+                : "Sign-in failed. Check your credentials.",
+            );
+          }
+        } catch {
+          msg("Unable to connect. Try again.");
+        } finally {
+          wait(false);
+        }
+      }}
+    >
+      {!loginEmail && (
+        <label>
+          Owner email
+          <input type="email" name="email" autoComplete="username" required />
+        </label>
+      )}
+      {forgot ? (
+        <p className="my-4">Send a password reset link to the owner’s email.</p>
+      ) : (
+        <PasswordField label="Admin password" name="password" />
+      )}
+      <button
+        className="bg-blue-700 text-white"
+        disabled={pending}
+        type="submit"
+      >
+        {pending ? "Please wait…" : forgot ? "Send reset link" : "Sign in"}
+      </button>
+      <button
+        type="button"
+        disabled={pending}
+        onClick={() => {
+          mode(!forgot);
+          msg("");
+        }}
+      >
+        {forgot ? "Back to sign in" : "Forgot password?"}
+      </button>
+      <p role="status">{feedback}</p>
+    </form>
+  );
+}
+function Reset({ close }: { close: () => void }) {
+  const [pending, wait] = useState(false),
+    [feedback, msg] = useState(""),
+    [saved, done] = useState(false);
+  return (
+    <div className="editor">
+      <h2>Set a new password</h2>
+      {saved ? (
+        <>
+          <p role="status">
+            Password updated. You can now use your new password.
+          </p>
+          <button onClick={close}>Continue to dashboard</button>
+        </>
+      ) : (
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            if (!db || pending) return;
+            const fields = new FormData(e.currentTarget),
+              password = String(fields.get("newPassword"));
+            if (password !== fields.get("confirmPassword"))
+              return msg("Passwords do not match.");
+            if (password.length < 12) return msg("Use at least 12 characters.");
+            wait(true);
+            msg("");
+            try {
+              const { error } = await db.auth.updateUser({ password });
+              if (error)
+                msg(
+                  error.code === "same_password"
+                    ? "Choose a different password."
+                    : error.code === "weak_password"
+                      ? "Choose a stronger password."
+                      : "Could not update the password. Request a fresh link and try again.",
+                );
+              else done(true);
+            } catch {
+              msg("Unable to connect. Try again.");
+            } finally {
+              wait(false);
+            }
+          }}
+        >
+          <p>Use at least 12 characters.</p>
+          <PasswordField label="New password" name="newPassword" />
+          <PasswordField label="Confirm password" name="confirmPassword" />
+          <button className="bg-blue-700 text-white" disabled={pending}>
+            Update password
+          </button>
+          <button type="button" disabled={pending} onClick={close}>
+            Cancel
+          </button>
+          <p role="status">{feedback}</p>
+        </form>
+      )}
+    </div>
+  );
+}
 export default function Admin() {
+  const [reset, showReset] = useState(false);
+  function closeReset() {
+    if (!data) {
+      location.replace("/admin");
+      return;
+    }
+    showReset(false);
+  }
   const [signedIn, setSignedIn] = useState(false);
   const [data, set] = useState<Data>(),
     [message, msg] = useState("Loading…"),
     [preview, show] = useState(false),
     [busy, wait] = useState(false);
   useEffect(() => {
-    (async () => {
+    let active = true;
+    const params = new URLSearchParams(location.search);
+    const hash = new URLSearchParams(location.hash.slice(1));
+    const recovery =
+      params.get("reset") === "1" || hash.get("type") === "recovery";
+    const invalid = hash.has("error") || params.has("error");
+    const listener = db?.auth.onAuthStateChange((event) => {
+      if (active && event === "PASSWORD_RECOVERY") showReset(true);
+    });
+    async function load() {
       if (db) {
         const {
           data: { session },
         } = await db.auth.getSession();
-        if (!session) return msg("Sign in with your owner account.");
+        if (!active) return;
+        if (!session) {
+          msg(
+            recovery || invalid
+              ? "This reset link is invalid or expired. Request a new one."
+              : "Sign in with your owner account.",
+          );
+          return;
+        }
         setSignedIn(true);
         const { data: owner, error } = await db.rpc("is_portfolio_owner");
+        if (!active) return;
         if (error || !owner)
           return msg(
             "Owner access required. Check your account and database setup.",
           );
+        if (recovery && !invalid) showReset(true);
       } else if (!local) return msg("Configure Supabase to enable publishing.");
-      set(await read());
-      msg("");
-    })().catch((e) => msg(e.message));
+      const content = await read();
+      if (active) {
+        set(content);
+        msg("");
+      }
+    }
+    load().catch(() => {
+      if (active) msg("Could not open the dashboard. Please refresh.");
+    });
+    return () => {
+      active = false;
+      listener?.data.subscription.unsubscribe();
+    };
   }, []);
   function logout() {
-    db?.auth.signOut().then(() => location.reload());
+    db?.auth.signOut().then(() => location.replace("/admin"));
   }
+  if (reset && data && signedIn)
+    return (
+      <Reset
+        close={() => {
+          history.replaceState(history.state, "", "/admin");
+          closeReset();
+        }}
+      />
+    );
   if (!data)
     return (
       <div className="editor">
         <h2>Portfolio studio</h2>
         <p role="status">{message}</p>
         {db &&
-          (signedIn ? (
-            <button onClick={logout}>Sign out</button>
-          ) : (
-            <form
-              onSubmit={(event) => {
-                event.preventDefault();
-                const form = event.currentTarget;
-                const credentials = new FormData(form);
-                const email =
-                  loginEmail || String(credentials.get("email")).trim();
-                const password = String(credentials.get("password"));
-                if (!db || busy) return;
-                wait(true);
-                msg("Signing in…");
-                db.auth
-                  .signInWithPassword({ email, password })
-                  .then(({ error }) => {
-                    if (error) {
-                      msg(
-                        error.status === 429
-                          ? "Too many attempts. Please wait and try again."
-                          : "Sign-in failed. Check your credentials.",
-                      );
-                      wait(false);
-                      return;
-                    }
-                    location.reload();
-                  })
-                  .catch(() => {
-                    msg("Unable to connect. Try again.");
-                    wait(false);
-                  });
-              }}
-            >
-              {loginEmail ? (
-                <input
-                  type="hidden"
-                  autoComplete="username"
-                  name="email"
-                  value={loginEmail}
-                />
-              ) : (
-                <label>
-                  Owner email
-                  <input
-                    type="email"
-                    autoComplete="username"
-                    name="email"
-                    required
-                  />
-                </label>
-              )}
-              <label>
-                Admin password
-                <input
-                  type="password"
-                  name="password"
-                  autoComplete="current-password"
-                  required
-                />
-              </label>
-              <button type="submit" disabled={busy}>
-                Sign in
-              </button>
-            </form>
-          ))}
+          message !== "Loading…" &&
+          (signedIn ? <button onClick={logout}>Sign out</button> : <Login />)}
       </div>
     );
   if (preview)
@@ -251,6 +410,11 @@ export default function Admin() {
         >
           {local ? "Save locally" : "Publish"}
         </button>
+        {db && (
+          <button disabled={busy} onClick={() => showReset(true)}>
+            Change password
+          </button>
+        )}
         {db && <button onClick={logout}>Sign out</button>}
         <span role="status">{busy ? "Working…" : message}</span>
       </div>
