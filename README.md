@@ -15,11 +15,11 @@ Open http://localhost:3000 and http://localhost:3000/admin in the same browser. 
 
 ## Independent publishing
 
-1. Create your own Supabase project. Enable Google sign-in, configure your Google OAuth client with the callback shown in Supabase, and allow your deployed /admin URL under authentication redirects. Allow localhost /admin for local testing if needed.
-2. Copy .env.example to .env.local. Set the two public values from your Supabase project. Never use a service role or secret key. Restart development. Sign in once at /admin to register your account. Access stays blocked until the schema is installed.
-3. Find your own user UUID in Supabase Authentication. Replace REPLACE_WITH_OWNER_USER_UUID in schema.sql with it. Execute the SQL once in your fresh project. Reload /admin. Test with a second account to verify access is denied.
+1. In a fresh Supabase project, enable the email provider. In Authentication → Users, create a confirmed owner account with an email you control and a unique password. Disable public signups. Supabase Auth handles password hashing. Never put a password or hash in portfolio content, environment variables or source code.
+2. Copy the owner UUID from Users and substitute it for REPLACE_WITH_OWNER_USER_UUID in schema.sql. Run the script once in this fresh project. The database and uploads check the owner UUID independently of the sign-in form.
+3. Copy .env.example to .env.local. Set the Supabase URL and publishable key. For a password-only form, set NEXT_PUBLIC_ADMIN_EMAIL to the owner email only if you are comfortable making that address public in browser code. Leave it blank to type the email at sign-in. Restart development. Sign in at /admin and verify that other accounts cannot publish.
 4. Edit your name, caption, photo, availability, email and links. Expand Experience and add one entry per internship. Enter dates such as June 2026 – Present. Clear the visibility checkbox to hide a section. Use Projects to add screenshots, captions, a description, demo URL and repository. Use full https links. Preview and publish. Publishing replaces the complete record. Edit from one tab at a time.
 5. All published data including hidden sections is publicly readable. Uploads go straight to public storage, even before publishing. Use only public images and PDFs up to 5 MB each. Removing a reference does not delete its file. Clean up unused files in Storage.
-6. Run npm run check and npm run build. Import your own repository in Vercel, add the same two public variables there, check authentication redirects and deploy. Each copy needs a separate project and owner.
+6. Run npm run check and npm run build. Import your own repository in Vercel, set the same public environment variables there and deploy. Each copy needs a separate project and owner.
 
 To customize defaults edit app/data.ts. Layout and styling live in app/portfolio.tsx and app/style.css. The sample artwork comes from public/paper.png. Always replace sample identity data in the source before distributing a customized fork.
