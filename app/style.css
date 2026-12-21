@@ -1,0 +1,448 @@
+@import "tailwindcss";
+body {
+  font-family: "DM Sans Variable", sans-serif;
+  color: #15130f;
+}
+button,
+a {
+  cursor: pointer;
+  transition: transform 0.16s;
+}
+button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+button:hover:enabled,
+a:hover {
+  transform: translateY(-2px);
+}
+main {
+  background:
+    radial-gradient(#766e5726 0.9px, transparent 1px) 0 0/16px 16px,
+    var(--paper);
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+}
+.night {
+  background-color: #222330;
+  color: white;
+}
+.frame {
+  width: min(94vw, 141svh, 1370px);
+  padding: 1.3rem 0 2rem;
+  container-type: inline-size;
+}
+header,
+header span,
+.plane,
+nav > *,
+.back {
+  display: flex;
+  align-items: center;
+  gap: 0.55em;
+}
+header {
+  border-bottom: 2px dashed #8888;
+  padding-bottom: 1cqw;
+  margin-bottom: 2.4cqw;
+  position: relative;
+}
+header b {
+  font: 700 3.8cqw/1 Caveat;
+  color: var(--accent);
+  margin-right: auto;
+}
+header span {
+  font-weight: 700;
+  font-size: 1.25cqw;
+}
+header span:before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  background: #32c279;
+  border: 1.5px solid black;
+  border-radius: 50%;
+}
+header button {
+  padding: 7px;
+  border: 2px solid;
+  border-radius: 50%;
+  margin-left: 1em;
+}
+.plane {
+  position: absolute;
+  left: 36%;
+  width: 25%;
+  color: var(--accent);
+}
+.plane svg:first-child {
+  width: 85%;
+}
+.plane svg:last-child {
+  width: 12%;
+  height: auto;
+  transform: rotate(15deg);
+}
+.spread {
+  display: grid;
+  grid-template-columns: 32% 1fr;
+  gap: 4%;
+  height: 58cqw;
+}
+aside {
+  text-align: center;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  justify-content: space-between;
+  min-width: 0;
+}
+.portrait {
+  width: 94%;
+  height: 35cqw;
+  object-fit: cover;
+  border-radius: 8%;
+}
+.sample {
+  background: url(/paper.png) 0 0/308% auto no-repeat;
+  mix-blend-mode: multiply;
+}
+.night .sample {
+  mix-blend-mode: normal;
+}
+h1 {
+  font-size: 4.1cqw;
+  font-weight: 950;
+  letter-spacing: -0.07em;
+  line-height: 1.12;
+  position: relative;
+}
+h1:after {
+  content: "";
+  position: absolute;
+  width: 58%;
+  left: 0;
+  bottom: -0.28cqw;
+  border-top: 5px solid var(--accent);
+  border-radius: 50%;
+  transform: rotate(-2deg);
+}
+aside p {
+  font-weight: 650;
+  font-size: 1.85cqw;
+  letter-spacing: -0.04em;
+}
+nav,
+.tickets {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.3cqw;
+  width: 100%;
+}
+nav > * {
+  border: 2px solid;
+  border-radius: 50px;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 1.54cqw;
+  padding: 0.68cqw 0;
+}
+nav > *:last-child {
+  background: var(--accent);
+  color: white;
+  border-color: var(--accent);
+}
+.panel {
+  min-height: 0;
+  overflow: auto;
+  outline: none;
+  perspective: 900px;
+}
+.tickets {
+  height: 100%;
+  padding: 3px 6px 6px 3px;
+  grid-auto-rows: 1fr;
+  color: #12110f;
+}
+.tickets button {
+  position: relative;
+  border-radius: 1.4cqw;
+  border: 2px solid;
+  box-shadow: 3px 4px;
+  font-size: 2.7cqw;
+  line-height: 1;
+  font-weight: 950;
+  letter-spacing: -0.055em;
+  text-align: left;
+  padding: 1cqw 1.6cqw;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background-image: repeating-linear-gradient(
+    125deg,
+    #fff1 0 1px,
+    transparent 1px 4px
+  );
+}
+.tickets button:hover {
+  transform: rotate(-0.7deg) translateY(-2px);
+}
+.tickets button:active {
+  transform: translate(2px, 3px);
+  box-shadow: 1px 1px;
+}
+.tickets button:before,
+.tickets button:after {
+  content: "";
+  position: absolute;
+  top: 45%;
+  height: 1.8cqw;
+  width: 0.92cqw;
+  border: 2px solid;
+  border-left: 0;
+  border-radius: 0 2em 2em 0;
+  left: -2px;
+  background: var(--paper);
+}
+.tickets button:after {
+  left: auto;
+  right: -2px;
+  transform: rotate(180deg);
+}
+.tickets button > svg:first-child {
+  position: absolute;
+  right: 1cqw;
+  width: 2.6cqw;
+  height: auto;
+}
+.tickets i,
+.tickets button > svg:nth-child(2) {
+  height: 6.65cqw;
+  width: auto;
+  align-self: center;
+  mix-blend-mode: multiply;
+  mask-image: radial-gradient(ellipse 65% 63%, black 68%, transparent 100%);
+}
+.tickets button > svg:nth-child(2) {
+  background: none;
+  mask: none;
+  stroke-width: 1.6;
+}
+article {
+  padding: 2cqw;
+  transform-origin: top;
+}
+.back,
+section a {
+  font-weight: bold;
+  color: var(--accent);
+  text-decoration: underline;
+}
+.night .back,
+.night section a,
+.night header b,
+.night .plane {
+  color: #b7ccff;
+}
+h2 {
+  width: fit-content;
+  font-size: clamp(28px, 4cqw, 64px);
+  font-weight: 900;
+  letter-spacing: -0.04em;
+  padding: 0 0.3em;
+  margin: 20px 0;
+  color: black;
+}
+section {
+  border-top: 1px dashed;
+  padding: 20px 0;
+}
+h3 {
+  font-size: 1.4rem;
+  font-weight: 800;
+}
+section p {
+  white-space: pre-line;
+  margin: 0.8em 0;
+}
+figure {
+  text-align: center;
+  margin: 1em auto;
+}
+figcaption {
+  font-size: 0.88rem;
+  font-style: italic;
+}
+dialog {
+  margin: auto;
+  max-width: 95vw;
+}
+dialog img {
+  max-height: 86vh;
+}
+dialog::backdrop {
+  background: #000b;
+}
+h1,
+span,
+p,
+h2,
+h3,
+article {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 760px) {
+  .frame {
+    width: 92vw;
+  }
+  header {
+    margin-bottom: 24px;
+    padding-bottom: 10px;
+  }
+  header b {
+    font-size: 32px;
+  }
+  header span {
+    font-size: 12px;
+  }
+  header button {
+    margin: 0;
+  }
+  .plane {
+    left: 22%;
+    width: 19%;
+  }
+  .spread {
+    display: block;
+    height: auto;
+  }
+  aside {
+    display: grid;
+    grid-template-columns: 34% 1fr;
+    gap: 10px;
+    align-content: center;
+  }
+  .portrait {
+    grid-row: 1/3;
+    height: 36cqw;
+    width: 100%;
+  }
+  h1 {
+    align-self: end;
+    font-size: 8cqw;
+  }
+  aside p {
+    font-size: 4.3cqw;
+    align-self: start;
+  }
+  nav {
+    grid-column: 1/-1;
+    gap: 9px;
+    margin: 5px 0 23px;
+  }
+  nav > * {
+    font-size: 15px;
+    padding: 8px;
+  }
+  nav svg {
+    width: 18px;
+  }
+  .tickets {
+    gap: 3cqw;
+  }
+  .tickets button {
+    font-size: 4.9cqw;
+    height: 32cqw;
+    padding: 3cqw;
+    border-radius: 3cqw;
+  }
+  .tickets button > svg:first-child {
+    width: 5cqw;
+    right: 2cqw;
+  }
+  .tickets i,
+  .tickets button > svg:nth-child(2) {
+    height: 13cqw;
+    max-width: 95%;
+  }
+  .tickets button:before,
+  .tickets button:after {
+    height: 4cqw;
+    width: 2cqw;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  button,
+  a {
+    transition: none;
+  }
+}
+.editor {
+  max-width: 760px;
+  margin: auto;
+  padding: 16px;
+}
+.editor button,
+.editor input:not([type="checkbox"]),
+.editor select,
+.editor textarea {
+  border: 1px solid #999;
+  padding: 8px;
+  border-radius: 10px;
+  margin: 4px 4px 4px 0;
+}
+.editor label {
+  display: block;
+  margin: 12px 0;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+.editor input:not([type="checkbox"]),
+.editor textarea,
+.editor select {
+  width: 100%;
+  display: block;
+  font-weight: 400;
+  text-transform: none;
+}
+.editor input[type="color"] {
+  height: 44px;
+}
+.editor details {
+  margin: 12px 0;
+  border: 2px solid;
+  padding: 16px;
+  border-radius: 14px;
+}
+.editor summary {
+  font-size: 20px;
+  font-weight: bold;
+  cursor: pointer;
+}
+.editor input::file-selector-button {
+  color: blue;
+  margin-right: 10px;
+  cursor: pointer;
+}
+.tickets i {
+  filter: grayscale(1) contrast(2);
+  mask-image: none;
+}
+.tickets button > svg:nth-child(2) {
+  filter: drop-shadow(3px 3px 0 #0003);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .plane svg:last-child {
+    animation: fly 3s ease-in-out infinite alternate;
+  }
+  @keyframes fly {
+    to {
+      transform: translate(4px, -4px) rotate(6deg);
+    }
+  }
+}
+.tickets i {
+  background-image: url(/paper.png);
+}
