@@ -20,7 +20,9 @@ async function upload(file: File) {
   if (error) throw error;
   return bucket.getPublicUrl(data.path).data.publicUrl;
 }
+const loginEmail = process.env.NEXT_PUBLIC_ADMIN_EMAIL?.trim();
 export default function Admin() {
+  const [signedIn, setSignedIn] = useState(false);
   const [data, set] = useState<Data>(),
     [message, msg] = useState("Loading…"),
     [preview, show] = useState(false),
@@ -32,6 +34,7 @@ export default function Admin() {
           data: { session },
         } = await db.auth.getSession();
         if (!session) return msg("Sign in with your owner account.");
+        setSignedIn(true);
         const { data: owner, error } = await db.rpc("is_portfolio_owner");
         if (error || !owner)
           return msg(
@@ -49,22 +52,74 @@ export default function Admin() {
     return (
       <div className="editor">
         <h2>Portfolio studio</h2>
-        {message}
-        {db && (
-          <>
-            <button
-              onClick={() =>
-                db?.auth.signInWithOAuth({
-                  provider: "google",
-                  options: { redirectTo: location.origin + "/admin" },
-                })
-              }
-            >
-              Continue with Google
-            </button>
+        <p role="status">{message}</p>
+        {db &&
+          (signedIn ? (
             <button onClick={logout}>Sign out</button>
-          </>
-        )}
+          ) : (
+            <form
+              onSubmit={(event) => {
+                event.preventDefault();
+                const form = event.currentTarget;
+                const credentials = new FormData(form);
+                const email =
+                  loginEmail || String(credentials.get("email")).trim();
+                const password = String(credentials.get("password"));
+                if (!db || busy) return;
+                wait(true);
+                msg("Signing in…");
+                db.auth
+                  .signInWithPassword({ email, password })
+                  .then(({ error }) => {
+                    if (error) {
+                      msg(
+                        error.status === 429
+                          ? "Too many attempts. Please wait and try again."
+                          : "Sign-in failed. Check your credentials.",
+                      );
+                      wait(false);
+                      return;
+                    }
+                    location.reload();
+                  })
+                  .catch(() => {
+                    msg("Unable to connect. Try again.");
+                    wait(false);
+                  });
+              }}
+            >
+              {loginEmail ? (
+                <input
+                  type="hidden"
+                  autoComplete="username"
+                  name="email"
+                  value={loginEmail}
+                />
+              ) : (
+                <label>
+                  Owner email
+                  <input
+                    type="email"
+                    autoComplete="username"
+                    name="email"
+                    required
+                  />
+                </label>
+              )}
+              <label>
+                Admin password
+                <input
+                  type="password"
+                  name="password"
+                  autoComplete="current-password"
+                  required
+                />
+              </label>
+              <button type="submit" disabled={busy}>
+                Sign in
+              </button>
+            </form>
+          ))}
       </div>
     );
   if (preview)
