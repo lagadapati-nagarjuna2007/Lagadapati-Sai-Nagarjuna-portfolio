@@ -25,8 +25,14 @@ main {
   place-items: center;
 }
 .night {
-  background-color: #222330;
-  color: white;
+  color-scheme: dark;
+  --ink: #151513;
+  --gold: #ffda32;
+  --cream: #fff4cf;
+  background:
+    radial-gradient(#ffe9a310 0.85px, transparent 1px) 0 0/16px 16px,
+    var(--ink);
+  color: #fffcf5;
 }
 .frame {
   width: min(94vw, 141svh, 1370px);
@@ -244,7 +250,74 @@ section a {
 .night section a,
 .night header b,
 .night .plane {
-  color: #b7ccff;
+  color: #ffe684;
+}
+.night header {
+  border-color: #fff4cf42;
+}
+.night header button,
+.night nav > * {
+  background: #242421;
+  border-color: #c4bfae;
+}
+.night aside p {
+  color: #e5e2da;
+}
+.night h1:after {
+  border-color: var(--gold);
+}
+.night nav > :last-child,
+.night h2 {
+  /* Section headings have a custom inline paper color in day mode. */
+  background: var(--gold) !important;
+  color: var(--ink);
+  border-color: var(--gold);
+}
+.night nav button:disabled {
+  opacity: 0.72;
+}
+.night section {
+  border-color: #fff4cf52;
+}
+.night .tickets button {
+  /* Cover each ticket's inline pastel while preserving its day color. */
+  background-image: linear-gradient(125deg, #2d2c28, #222220);
+  color: var(--cream);
+  border-color: #e6c450;
+  box-shadow: 3px 4px #070706;
+}
+.night .tickets button::before,
+.night .tickets button::after {
+  background: var(--ink);
+  border-color: inherit;
+}
+.night .tickets button > svg:first-child {
+  color: var(--gold);
+}
+.night .tickets i {
+  /* Turn the printed ink into pale strokes and screen out the paper. */
+  filter: grayscale(1) contrast(2) invert(1) sepia(0.35);
+  mix-blend-mode: screen;
+}
+.night .tickets button > svg:nth-child(2) {
+  mix-blend-mode: normal;
+}
+.night .tickets button:active {
+  box-shadow: 1px 1px #070706;
+}
+.night :is(button, a):focus-visible {
+  outline: 2px solid white;
+  outline-offset: 1px;
+}
+@media (hover: hover) {
+  .night .tickets button:hover {
+    background-image: linear-gradient(125deg, #403a25, #292822);
+    border-color: var(--gold);
+  }
+  .night nav a:hover,
+  .night header button:hover {
+    border-color: var(--gold);
+  }
 }
 h2 {
   width: fit-content;
