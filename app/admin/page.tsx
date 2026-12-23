@@ -101,7 +101,7 @@ function Login() {
             );
           }
         } catch {
-          msg("Unable to connect. Try again.");
+          msg("Check your connection and allow cookies for this site, then retry.");
         } finally {
           wait(false);
         }
@@ -116,7 +116,10 @@ function Login() {
       {forgot ? (
         <p className="my-4">Send a password reset link to the owner’s email.</p>
       ) : (
-        <PasswordField label="Admin password" name="password" />
+        <>
+          <PasswordField label="Admin password" name="password" />
+          <p className="mb-3 text-sm">This browser remembers your session. Sign out on shared devices.</p>
+        </>
       )}
       <button
         className="bg-blue-700 text-white"
@@ -221,6 +224,13 @@ export default function Admin() {
     const invalid = hash.has("error") || params.has("error");
     const listener = db?.auth.onAuthStateChange((event) => {
       if (active && event === "PASSWORD_RECOVERY") showReset(true);
+      if (active && event === "SIGNED_OUT") {
+        active = false;
+        set(undefined);
+        showReset(false);
+        setSignedIn(false);
+        msg("Sign in with your owner account.");
+      }
     });
     async function load() {
       if (db) {
@@ -260,7 +270,10 @@ export default function Admin() {
     };
   }, []);
   function logout() {
-    db?.auth.signOut().then(() => location.replace("/admin"));
+    db?.auth.signOut({ scope: "local" }).then(({ error }) => {
+      if (error) msg("Could not sign out. Check your connection and retry.");
+      else location.replace("/admin");
+    }).catch(() => msg("Could not sign out. Please retry."));
   }
   if (reset && data && signedIn)
     return (

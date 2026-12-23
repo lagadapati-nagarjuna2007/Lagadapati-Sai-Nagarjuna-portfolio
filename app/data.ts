@@ -1,7 +1,13 @@
+import { adminStorage } from "./admin/storage";
 import { createClient } from "@supabase/supabase-js";
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL,
   key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-export const db = url && key ? createClient(url, key) : null;
+const admin = typeof window !== "undefined" && /^\/admin(?:\/|$)/.test(location.pathname);
+export const db = url && key ? createClient(url, key, {
+  auth: admin
+    ? { storage: adminStorage, persistSession: true, autoRefreshToken: true }
+    : { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+}) : null;
 export const local = !url && !key && process.env.NODE_ENV === "development";
 export const profile = {
   name: "Sai Nagarjuna",
