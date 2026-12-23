@@ -6,17 +6,21 @@ import { Portfolio, icons } from "../portfolio";
 
 function ImagePicker({
   figure,
+  side = false,
   addLabel = "Add More Screenshots",
   onPick,
 }: {
-  figure?: number;
+  figure?: number | string;
+  side?: boolean;
   addLabel?: string;
   onPick: (files: File[]) => void;
 }) {
   const input = useRef<HTMLInputElement>(null);
-  const label = figure
-    ? "Replace image for Figure " + figure
-    : addLabel;
+  const label = side
+    ? "Add side-by-side image to Figure " + figure
+    : figure
+      ? "Replace image for Figure " + figure
+      : addLabel;
   return (
     <>
       <input
@@ -37,12 +41,19 @@ function ImagePicker({
         title={label}
         onClick={() => input.current?.click()}
         className={
-          figure
-            ? "absolute right-1 top-1 grid size-11 place-items-center bg-white text-slate-900 shadow-md hover:bg-blue-50"
-            : "flex w-full min-h-12 items-center justify-center gap-2 bg-blue-700 font-bold text-white hover:bg-blue-800"
+          side
+            ? "flex min-h-16 flex-col items-center justify-center gap-1 border-dashed bg-white text-sm font-semibold text-blue-700 hover:bg-blue-50"
+            : figure
+              ? "absolute right-1 top-1 grid size-11 place-items-center bg-white text-slate-900 shadow-md hover:bg-blue-50"
+              : "flex w-full min-h-12 items-center justify-center gap-2 bg-blue-700 font-bold text-white hover:bg-blue-800"
         }
       >
-        {figure ? (
+        {side ? (
+          <>
+            <Plus size={22} aria-hidden />
+            Side by side
+          </>
+        ) : figure ? (
           <Pencil size={18} aria-hidden />
         ) : (
           <>
@@ -151,7 +162,9 @@ function Login() {
             );
           }
         } catch {
-          msg("Check your connection and allow cookies for this site, then retry.");
+          msg(
+            "Check your connection and allow cookies for this site, then retry.",
+          );
         } finally {
           wait(false);
         }
@@ -168,7 +181,9 @@ function Login() {
       ) : (
         <>
           <PasswordField label="Admin password" name="password" />
-          <p className="mb-3 text-sm">This browser remembers your session. Sign out on shared devices.</p>
+          <p className="mb-3 text-sm">
+            This browser remembers your session. Sign out on shared devices.
+          </p>
         </>
       )}
       <button
@@ -320,10 +335,13 @@ export default function Admin() {
     };
   }, []);
   function logout() {
-    db?.auth.signOut({ scope: "local" }).then(({ error }) => {
-      if (error) msg("Could not sign out. Check your connection and retry.");
-      else location.replace("/admin");
-    }).catch(() => msg("Could not sign out. Please retry."));
+    db?.auth
+      .signOut({ scope: "local" })
+      .then(({ error }) => {
+        if (error) msg("Could not sign out. Check your connection and retry.");
+        else location.replace("/admin");
+      })
+      .catch(() => msg("Could not sign out. Please retry."));
   }
   if (reset && data && signedIn)
     return (
@@ -421,7 +439,12 @@ export default function Admin() {
       </label>
     );
   }
-  function move(list: unknown[], i: number, remove = true) {
+  function move(
+    list: unknown[],
+    i: number,
+    remove = true,
+    removeLabel = "Remove",
+  ) {
     function swap(j: number) {
       [list[i], list[j]] = [list[j], list[i]];
       change();
@@ -441,7 +464,7 @@ export default function Admin() {
               change();
             }}
           >
-            Remove
+            {removeLabel}
           </button>
         )}
       </div>
@@ -591,31 +614,80 @@ export default function Admin() {
                       key={k}
                       className="rounded-xl border border-amber-200 bg-orange-50 p-3"
                     >
-                      <div className="relative w-full max-w-xs">
-                        <img
-                          src={a.src}
-                          className="max-h-52 w-full rounded-lg bg-white object-contain"
-                          alt={"Figure " + (k + 1) + " preview"}
-                        />
-                        <ImagePicker
-                          figure={k + 1}
-                          onPick={(list) =>
-                            uploadFiles(list, ([src]) => {
-                              a.src = src;
-                            })
-                          }
-                        />
+                      <div className="grid grid-cols-2 gap-2">
+                        {(["src", "sideSrc"] as const).map((key, index) => {
+                          const src = a[key];
+                          if (!src)
+                            return (
+                              <ImagePicker
+                                key={key}
+                                figure={k + 1}
+                                side
+                                onPick={(list) =>
+                                  uploadFiles(list, ([url]) => {
+                                    a.sideSrc = url;
+                                  })
+                                }
+                              />
+                            );
+                          return (
+                            <div key={key} className="relative min-w-0">
+                              <img
+                                src={src}
+                                className="w-full min-h-16 max-h-52 rounded-lg bg-white object-contain"
+                                alt={
+                                  "Figure " +
+                                  (k + 1) +
+                                  (index ? " second" : "") +
+                                  " preview"
+                                }
+                              />
+                              <ImagePicker
+                                figure={
+                                  index ? k + 1 + " (second image)" : k + 1
+                                }
+                                onPick={(list) =>
+                                  uploadFiles(list, ([url]) => {
+                                    a[key] = url;
+                                  })
+                                }
+                              />
+                              {a.sideSrc && (
+                                <button
+                                  type="button"
+                                  className="w-full text-sm"
+                                  onClick={() => {
+                                    if (!index && a.sideSrc) a.src = a.sideSrc;
+                                    delete a.sideSrc;
+                                    change();
+                                  }}
+                                >
+                                  Remove {index ? "right" : "left"} image
+                                </button>
+                              )}
+                            </div>
+                          );
+                        })}
                       </div>
                       {field(
                         "Figure " + (k + 1) + " caption",
                         a.caption,
                         (x) => (a.caption = x),
                       )}
-                      {move(v.images, k)}
+                      {move(
+                        v.images,
+                        k,
+                        true,
+                        a.sideSrc ? "Remove both" : "Remove",
+                      )}
                     </div>
                   ))}
                   <ImagePicker
-                    addLabel={s.id === "computer" ? "Add More Screenshots" : "Add Images"}
+                    addLabel={
+                      s.id === "computer"
+                        ? "Add More Screenshots"
+                        : "Add Images"
+                    }
                     onPick={(list) =>
                       uploadFiles(list, (urls) => {
                         v.images.push(
@@ -625,8 +697,8 @@ export default function Admin() {
                     }
                   />
                   <p className="text-sm text-slate-600">
-                    Choose one or more images. Existing images stay in
-                    place. PNG, JPG or WebP, up to 5 MB each.
+                    Use + Side by side to share a caption. Add more images below
+                    as separate figures. PNG, JPG or WebP, up to 5 MB each.
                   </p>
                 </div>
                 {move(s.items, j)}

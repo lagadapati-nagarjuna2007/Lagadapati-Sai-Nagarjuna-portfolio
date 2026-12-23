@@ -32,7 +32,7 @@ export type Entry = {
   location?: string;
   skills?: string;
   repo?: string;
-  images: { src: string; caption: string }[];
+  images: { src: string; sideSrc?: string; caption: string }[];
 };
 export const entry = (title = "", description = "", url = ""): Entry => ({
   title,

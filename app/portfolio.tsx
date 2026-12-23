@@ -217,17 +217,51 @@ export function Portfolio({ data }: { data: Data }) {
                             {v.skills && <p>{v.skills}</p>}
                             {v.images.map((a, k) => (
                               <figure key={k}>
-                                <button
-                                  onClick={() => {
-                                    zoom(a.src);
-                                    dialog.current?.showModal();
-                                  }}
+                                <div
+                                  className={
+                                    a.sideSrc
+                                      ? "grid grid-cols-2 items-center gap-2 sm:gap-3"
+                                      : undefined
+                                  }
                                 >
-                                  <img
-                                    src={a.src}
-                                    alt={a.caption || "Figure " + (k + 1)}
-                                  />
-                                </button>
+                                  {[a.src, a.sideSrc].map(
+                                    (src, index) =>
+                                      src && (
+                                        <button
+                                          key={index}
+                                          type="button"
+                                          className={
+                                            a.sideSrc
+                                              ? "min-w-0 cursor-zoom-in"
+                                              : "cursor-zoom-in"
+                                          }
+                                          aria-label={
+                                            "Enlarge Figure " +
+                                            (k + 1) +
+                                            (a.sideSrc
+                                              ? ", image " + (index + 1)
+                                              : "")
+                                          }
+                                          onClick={() => {
+                                            zoom(src);
+                                            dialog.current?.showModal();
+                                          }}
+                                        >
+                                          <img
+                                            className={
+                                              a.sideSrc
+                                                ? "w-full object-contain"
+                                                : undefined
+                                            }
+                                            src={src}
+                                            alt={
+                                              a.caption || "Figure " + (k + 1)
+                                            }
+                                          />
+                                        </button>
+                                      ),
+                                  )}
+                                </div>
                                 <figcaption>
                                   Fig {k + 1}
                                   {a.caption && " – " + a.caption}
