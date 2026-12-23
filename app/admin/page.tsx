@@ -1,11 +1,61 @@
 "use client";
-import { Eye, EyeOff } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Eye, EyeOff, Pencil, Plus } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { db, local, read, entry, Data } from "../data";
 import { Portfolio, icons } from "../portfolio";
 
+function ImagePicker({
+  figure,
+  addLabel = "Add More Screenshots",
+  onPick,
+}: {
+  figure?: number;
+  addLabel?: string;
+  onPick: (files: File[]) => void;
+}) {
+  const input = useRef<HTMLInputElement>(null);
+  const label = figure
+    ? "Replace image for Figure " + figure
+    : addLabel;
+  return (
+    <>
+      <input
+        ref={input}
+        type="file"
+        style={{ display: "none" }}
+        accept="image/png,image/jpeg,image/webp"
+        multiple={!figure}
+        onChange={(e) => {
+          const files = Array.from(e.currentTarget.files ?? []);
+          e.currentTarget.value = "";
+          if (files.length) onPick(files);
+        }}
+      />
+      <button
+        type="button"
+        aria-label={label}
+        title={label}
+        onClick={() => input.current?.click()}
+        className={
+          figure
+            ? "absolute right-1 top-1 grid size-11 place-items-center bg-white text-slate-900 shadow-md hover:bg-blue-50"
+            : "flex w-full min-h-12 items-center justify-center gap-2 bg-blue-700 font-bold text-white hover:bg-blue-800"
+        }
+      >
+        {figure ? (
+          <Pencil size={18} aria-hidden />
+        ) : (
+          <>
+            <Plus size={20} aria-hidden />
+            {label}
+          </>
+        )}
+      </button>
+    </>
+  );
+}
+
 async function upload(file: File) {
-  if (file.size > 5 * 1024 * 1024) throw Error("Limit each file to 5 MB.");
   if (!db)
     return new Promise<string>((resolve, reject) => {
       const r = new FileReader();
@@ -346,27 +396,26 @@ export default function Admin() {
       </label>
     );
   }
-  function files(
-    label: string,
-    apply: (urls: string[]) => void,
-    multiple = false,
-    pdf = false,
-  ) {
+  function uploadFiles(list: File[], apply: (urls: string[]) => void) {
+    if (!list.length) return;
+    run(async () => {
+      if (list.some((file) => file.size > 5 * 1024 * 1024))
+        throw Error("Limit each file to 5 MB.");
+      apply(await Promise.all(list.map(upload)));
+      change();
+    });
+  }
+  function files(label: string, apply: (urls: string[]) => void, pdf = false) {
     return (
       <label>
         {label}
         <input
           type="file"
-          multiple={multiple}
           accept={pdf ? "application/pdf" : "image/png,image/jpeg,image/webp"}
           onChange={(e) => {
             const list = Array.from(e.target.files || []);
             e.target.value = "";
-            if (list.length)
-              run(async () => {
-                apply(await Promise.all(list.map(upload)));
-                change();
-              });
+            uploadFiles(list, apply);
           }}
         />
       </label>
@@ -452,7 +501,6 @@ export default function Admin() {
                 files(
                   "Upload " + k,
                   (urls) => (p[k] = urls[0]),
-                  false,
                   k === "resume",
                 )}
             </div>
@@ -524,29 +572,63 @@ export default function Admin() {
                 {files(
                   "Attach public PDF as link",
                   (a) => (v.url = a[0]),
-                  false,
                   true,
                 )}
                 {s.id === "computer" &&
                   field("GitHub repository", v.repo || "", (x) => (v.repo = x))}
-                {v.images.map((a, k) => (
-                  <div className="bg-orange-50 p-3" key={k}>
-                    <img width="160" src={a.src} alt="Preview" />
-                    {field(
-                      "Figure " + (k + 1) + " caption",
-                      a.caption,
-                      (x) => (a.caption = x),
-                    )}
-                    {files("Replace image", (urls) => (a.src = urls[0]))}
-                    {move(v.images, k)}
+                <div className="my-4 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <strong>
+                      {s.id === "computer" ? "Project screenshots" : "Images"}
+                    </strong>
+                    <span className="text-sm text-slate-600" aria-live="polite">
+                      {v.images.length}{" "}
+                      {v.images.length === 1 ? "image" : "images"}
+                    </span>
                   </div>
-                ))}
-                {files(
-                  "Add screenshots or images",
-                  (urls) =>
-                    urls.forEach((src) => v.images.push({ src, caption: "" })),
-                  true,
-                )}
+                  {v.images.map((a, k) => (
+                    <div
+                      key={k}
+                      className="rounded-xl border border-amber-200 bg-orange-50 p-3"
+                    >
+                      <div className="relative w-full max-w-xs">
+                        <img
+                          src={a.src}
+                          className="max-h-52 w-full rounded-lg bg-white object-contain"
+                          alt={"Figure " + (k + 1) + " preview"}
+                        />
+                        <ImagePicker
+                          figure={k + 1}
+                          onPick={(list) =>
+                            uploadFiles(list, ([src]) => {
+                              a.src = src;
+                            })
+                          }
+                        />
+                      </div>
+                      {field(
+                        "Figure " + (k + 1) + " caption",
+                        a.caption,
+                        (x) => (a.caption = x),
+                      )}
+                      {move(v.images, k)}
+                    </div>
+                  ))}
+                  <ImagePicker
+                    addLabel={s.id === "computer" ? "Add More Screenshots" : "Add Images"}
+                    onPick={(list) =>
+                      uploadFiles(list, (urls) => {
+                        v.images.push(
+                          ...urls.map((src) => ({ src, caption: "" })),
+                        );
+                      })
+                    }
+                  />
+                  <p className="text-sm text-slate-600">
+                    Choose one or more images. Existing images stay in
+                    place. PNG, JPG or WebP, up to 5 MB each.
+                  </p>
+                </div>
                 {move(s.items, j)}
               </section>
             ))}
